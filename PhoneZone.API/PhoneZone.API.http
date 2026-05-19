@@ -1,0 +1,6 @@
+@PhoneZone.API_HostAddress = http://localhost:5069
+
+GET {{PhoneZone.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

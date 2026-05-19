@@ -1,0 +1,304 @@
+# YÊU CẦU XÂY DỰNG WEBSITE BÁN ĐIỆN THOẠI — PHONEZONE
+
+## TỔNG QUAN
+Xây dựng website thương mại điện tử bán điện thoại chuyên nghiệp tương tự
+Thegioididong.com hoặc CellphoneS. Giao diện hiện đại, responsive, UX 
+mượt mà. Hỗ trợ cả khách hàng lẫn admin quản trị.
+
+---
+
+## TECH STACK
+- Backend:  ASP.NET Core 8 Web API (C#)
+- Frontend: React 18 + Vite + Tailwind CSS
+- ORM:      Entity Framework Core 8
+- Database: SQL Server 2019+
+- Cache:    Redis (session, product catalog)
+- Images:   Cloudinary CDN
+- Auth:     JWT Access Token + Refresh Token
+- Payment:  VNPay (hoặc giả lập COD)
+- Deploy:   Docker + Nginx
+
+---
+
+## DATABASE SCHEMA (giữ nguyên theo ERD đã có)
+
+### Bảng Customers
+- CustomerID (PK, uniqueidentifier)
+- FullName (nvarchar 100)
+- Phone (varchar 15, unique)
+- Email (varchar 100, unique)
+- Address (nvarchar 255)
+- RegisterDate (datetime2, default GETDATE())
+
+### Bảng Products
+- ProductID (PK, uniqueidentifier)
+- Name (nvarchar 150)
+- Brand (nvarchar 50) — Ví dụ: Apple, Samsung, Xiaomi
+- Model (nvarchar 100)
+- Price (decimal 18,2)
+- Stock (int)
+- Description (nvarchar MAX)
+- ImageURL (varchar 500) — lưu URL Cloudinary
+- ImportDate (datetime2)
+
+### Bảng Cart
+- CartID (PK, uniqueidentifier)
+- CustomerID (FK → Customers)
+- ProductID (FK → Products)
+- Quantity (int)
+- AddedDate (datetime2)
+
+### Bảng Orders
+- OrderID (PK, uniqueidentifier)
+- CustomerID (FK → Customers)
+- OrderDate (datetime2)
+- TotalAmount (decimal 18,2)
+- Status (nvarchar 30) — Pending/Confirmed/Shipping/Delivered/Cancelled
+- PaymentMethod (nvarchar 30) — COD/VNPay/BankTransfer
+
+### Bảng OrderDetails
+- OrderDetailID (PK, uniqueidentifier)
+- OrderID (FK → Orders)
+- ProductID (FK → Products)
+- Quantity (int)
+- Price (decimal 18,2) — giá tại thời điểm mua
+
+### Bảng Payments
+- PaymentID (PK, uniqueidentifier)
+- OrderID (FK → Orders, unique)
+- PaymentMethod (nvarchar 30)
+- PaymentDate (datetime2)
+- PaymentStatus (nvarchar 20) — Pending/Success/Failed/Refunded
+
+### Bảng Staff
+- StaffID (PK, uniqueidentifier)
+- FullName (nvarchar 100)
+- Username (varchar 50, unique)
+- PasswordHash (varchar 255) — BCrypt
+- Role (nvarchar 20) — Admin/Staff
+- CreatedDate (datetime2)
+
+---
+
+## BACKEND API — CÁC ENDPOINT CẦN XÂY DỰNG
+
+### Auth (/api/auth)
+- POST /register — đăng ký khách hàng mới
+- POST /login — trả về accessToken + refreshToken
+- POST /refresh — làm mới access token
+- POST /logout — revoke refresh token
+- POST /staff/login — đăng nhập riêng cho staff
+
+### Products (/api/products)
+- GET /            — lấy danh sách, có filter brand/price/search, sort, phân trang
+- GET /{id}        — chi tiết sản phẩm
+- GET /brands      — lấy danh sách brand
+- GET /featured    — sản phẩm nổi bật (featured + best-seller)
+- POST /           — [Admin] thêm sản phẩm
+- PUT /{id}        — [Admin] cập nhật
+- DELETE /{id}     — [Admin] xóa mềm (isDeleted flag)
+- POST /upload-image — upload ảnh lên Cloudinary
+
+### Cart (/api/cart)
+- GET /            — lấy giỏ hàng của customer đang đăng nhập
+- POST /           — thêm vào giỏ
+- PUT /{cartId}    — cập nhật số lượng
+- DELETE /{cartId} — xóa 1 item
+- DELETE /clear    — xóa toàn bộ giỏ
+
+### Orders (/api/orders)
+- POST /checkout   — tạo đơn hàng từ giỏ, trừ stock, xóa cart
+- GET /my-orders   — đơn hàng của customer
+- GET /{id}        — chi tiết đơn
+- PUT /{id}/cancel — khách hủy (chỉ khi status=Pending)
+- GET /            — [Admin] tất cả đơn hàng
+- PUT /{id}/status — [Admin] cập nhật trạng thái
+
+### Payments (/api/payments)
+- POST /vnpay/create — tạo link thanh toán VNPay
+- GET  /vnpay/return — VNPay callback, cập nhật PaymentStatus
+- GET  /{orderId}    — trạng thái thanh toán
+
+### Customers (/api/customers)
+- GET /profile      — thông tin cá nhân
+- PUT /profile      — cập nhật thông tin
+- PUT /change-password
+
+### Staff / Admin (/api/admin)
+- GET  /dashboard   — thống kê: doanh thu, đơn hàng mới, sản phẩm sắp hết
+- GET  /customers   — danh sách khách hàng
+- GET  /staff       — danh sách staff
+- POST /staff       — thêm staff mới
+- PUT  /staff/{id}/role — đổi role
+
+---
+
+## FRONTEND — GIAO DIỆN CẦN XÂY DỰNG
+
+### Layout chung
+- Header: logo + search bar lớn + giỏ hàng (badge số lượng) + nút đăng nhập
+- Navigation: thanh danh mục brand (Apple, Samsung, Xiaomi, OPPO, Vivo...)
+- Footer: thông tin liên hệ, chính sách, mạng xã hội
+- Responsive: mobile-first, breakpoints sm/md/lg/xl
+
+### Trang chủ (/)
+- Banner carousel tự động chạy (3-5 ảnh)
+- Section "Thương hiệu nổi bật" — icon brand clickable
+- Section "Sản phẩm bán chạy" — grid 4 cột, card có ảnh, tên, giá, badge 
+  "Hot" / "Mới"
+- Section "Điện thoại cao cấp" — layout đặc biệt horizontal scroll
+- Section "Flash Sale" — đếm ngược thời gian
+
+### Trang danh sách sản phẩm (/products)
+- Sidebar filter: hãng, khoảng giá (slider), RAM, màu sắc
+- Sort: giá thấp đến cao, mới nhất, bán chạy
+- Grid 3-4 cột, mỗi card: ảnh, tên, giá gốc gạch + giá sale, 
+  badge giảm %, nút "Thêm vào giỏ"
+- Phân trang hoặc infinite scroll
+- Breadcrumb navigation
+
+### Trang chi tiết sản phẩm (/products/:id)
+- Ảnh lớn + gallery ảnh nhỏ bên dưới
+- Tên, giá, stock badge (còn hàng/hết hàng)
+- Chọn màu sắc / dung lượng (nếu có)
+- Nút "Thêm vào giỏ" + "Mua ngay"
+- Tab thông số kỹ thuật / mô tả / đánh giá
+- Section sản phẩm liên quan
+
+### Giỏ hàng (/cart)
+- Table: ảnh, tên, giá, input số lượng (+ -), xóa
+- Tổng tiền tự cập nhật
+- Nút "Tiến hành thanh toán"
+- Section gợi ý sản phẩm thêm
+
+### Thanh toán (/checkout)
+- Form địa chỉ giao hàng (tên, SĐT, địa chỉ)
+- Chọn phương thức thanh toán: COD / VNPay
+- Tóm tắt đơn hàng bên phải
+- Nút "Đặt hàng" → redirect sang VNPay hoặc trang thành công
+
+### Xác nhận đơn hàng (/order-success/:id)
+- Animation check xanh
+- Mã đơn hàng, sản phẩm đã mua, tổng tiền
+- Nút "Theo dõi đơn hàng" + "Tiếp tục mua sắm"
+
+### Tài khoản (/account)
+- Tabs: Thông tin cá nhân / Đơn hàng của tôi / Đổi mật khẩu
+- Lịch sử đơn hàng: bảng có filter theo trạng thái, xem chi tiết, 
+  nút hủy đơn
+
+### Tìm kiếm (/search?q=)
+- Thanh search lớn với autocomplete (debounce 300ms)
+- Kết quả hiển thị grid giống trang danh sách
+
+### Admin Dashboard (/admin)
+- Layout riêng: sidebar cố định + main content
+- Trang Overview: cards thống kê (doanh thu hôm nay, đơn mới,
+  tổng sản phẩm, khách hàng mới) + biểu đồ doanh thu 7 ngày (LineChart)
+  + bảng đơn hàng mới nhất
+- Quản lý sản phẩm: bảng có search, thêm/sửa/xóa, upload ảnh
+- Quản lý đơn hàng: bảng + filter trạng thái + cập nhật status
+- Quản lý khách hàng: xem danh sách, xem lịch sử mua
+- Quản lý staff: thêm/sửa role
+
+---
+
+## YÊU CẦU KỸ THUẬT QUAN TRỌNG
+
+### Backend
+- Repository Pattern + Unit of Work
+- AutoMapper cho DTO mapping
+- FluentValidation cho input validation
+- Global Exception Middleware: trả về { success, message, data, errors }
+- Swagger UI đầy đủ annotation
+- Logging với Serilog → file + console
+- CORS policy cho React dev server (localhost:5173)
+- Rate limiting trên auth endpoints
+- Pagination model: { data, pageIndex, pageSize, totalCount, totalPages }
+
+### Frontend
+- Axios instance với interceptor tự động attach Bearer token
+- Auto refresh token khi 401 (interceptor)
+- React Query (TanStack Query) cho data fetching + cache
+- Zustand cho global state (auth, cart)
+- React Hook Form + Zod validation trên mọi form
+- Skeleton loading placeholder (không spinner đơn thuần)
+- Toast notification (React Hot Toast hoặc Sonner)
+- Lazy loading ảnh sản phẩm
+- SEO: React Helmet cho title/meta mỗi trang
+
+### Security
+- Bcrypt hash mật khẩu (cost 12)
+- JWT accessToken expire 15 phút, refreshToken 7 ngày
+- RefreshToken lưu DB, revoke khi logout
+- Role-based authorization: [Authorize(Roles = "Admin,Staff")]
+- SQL Injection: dùng parameterized query qua EF Core
+- XSS: sanitize input, Content-Security-Policy header
+
+### UX / Design
+- Color palette: cam #FF6600 (primary) + trắng + xám nhạt
+  (tham khảo Thegioididong.com)
+- Font: Be Vietnam Pro hoặc Inter
+- Hiệu ứng hover card: scale(1.02) + shadow
+- Transition mượt 200ms trên mọi interactive element
+- Empty state có hình minh họa (khi giỏ hàng trống, không có kết quả...)
+- Loading state: skeleton cho product cards
+
+---
+
+## CẤU TRÚC THƯ MỤC
+
+### Backend (ASP.NET Core)
+PhoneZone.API/
+├── Controllers/
+├── Services/ (Interface + Implementation)
+├── Repositories/ (Interface + Implementation)
+├── Models/ (Entities)
+├── DTOs/
+├── Middleware/
+├── Mappings/ (AutoMapper profiles)
+├── Validators/ (FluentValidation)
+├── Data/ (DbContext, Migrations)
+└── Program.cs
+
+### Frontend (React)
+phonezone-client/
+├── src/
+│   ├── api/          (axios calls theo từng module)
+│   ├── components/   (shared: Header, Footer, ProductCard...)
+│   ├── pages/        (Home, Products, Cart, Checkout...)
+│   ├── admin/        (AdminLayout, Dashboard, ProductMgmt...)
+│   ├── hooks/        (useAuth, useCart, useProducts)
+│   ├── store/        (Zustand: authStore, cartStore)
+│   ├── utils/
+│   └── main.jsx
+└── index.html
+
+---
+
+## THỨ TỰ XÂY DỰNG ĐỀ XUẤT
+
+1. Setup project, DbContext, migrations, seed data (10 sản phẩm, 1 admin)
+2. Auth API (register/login/refresh) + JWT middleware
+3. Products API (CRUD + filter + pagination)
+4. Cart API + Orders API + checkout logic (trừ stock)
+5. Payments (COD flow trước, VNPay sau)
+6. Frontend: Layout + Header + Footer
+7. Frontend: Trang chủ + Danh sách + Chi tiết sản phẩm
+8. Frontend: Auth flow (login/register modal)
+9. Frontend: Cart + Checkout + Order success
+10. Frontend: Account page + order history
+11. Admin Dashboard (backend stats API + frontend)
+12. Admin CRUD products + orders management
+13. Search + autocomplete
+14. Tối ưu: Redis cache, lazy loading, SEO
+
+---
+
+## SEED DATA YÊU CẦU
+- 1 tài khoản Admin: admin / Admin@123
+- 1 tài khoản Staff: staff01 / Staff@123
+- 15 sản phẩm điện thoại thực tế (iPhone 15, Samsung S24, 
+  Xiaomi 14...) với giá VND, mô tả tiếng Việt
+- 2-3 khách hàng mẫu
+- 5 đơn hàng mẫu với các trạng thái khác nhau

@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(npm *)",
+      "Skill(update-config)",
+      "PowerShell(dotnet tool install --global dotnet-ef; $env:PATH = $env:PATH + \";$env:USERPROFILE\\\\.dotnet\\\\tools\"; dotnet ef --version)",
+      "PowerShell(dotnet ef migrations *)",
+      "PowerShell(dotnet ef database *)",
+      "PowerShell(dotnet run *)",
+      "PowerShell(head *)",
+      "PowerShell(New-Item *)",
+      "PowerShell(dotnet build *)",
+      "PowerShell(Start-Sleep -Seconds 8; Invoke-RestMethod -Uri \"http://localhost:5069/api/products?pageSize=3\" -Method GET -ErrorAction SilentlyContinue | ConvertTo-Json -Depth 2)",
+      "PowerShell(cd \"D:\\\\DAMH-CNPM\\\\phonezone-client\"; $proc = Start-Process -NoNewWindow -FilePath \"npm\" -ArgumentList \"run\",\"dev\" -PassThru; Start-Sleep -Seconds 6; Invoke-RestMethod -Uri \"http://localhost:5173\" -Method GET -ErrorAction SilentlyContinue | Select-String -Pattern \"PhoneZone|html\" | Select-Object -First 3; $proc.Kill\\(\\))",
+      "PowerShell(Stop-Process *)",
+      "PowerShell(Start-Sleep -Seconds 10; Invoke-RestMethod -Uri \"http://localhost:5069/api/products?pageSize=1\" -Method GET | Select-Object -ExpandProperty success)",
+      "PowerShell(Invoke-WebRequest -Uri \"http://localhost:5173\" -UseBasicParsing -TimeoutSec 5 | Select-Object StatusCode)",
+      "PowerShell(Start-Sleep -Seconds 5; Invoke-WebRequest -Uri \"http://localhost:5173\" -UseBasicParsing -TimeoutSec 5 | Select-Object StatusCode)",
+      "PowerShell(Start-Sleep -Seconds 6; Invoke-WebRequest -Uri \"http://localhost:5173\" -UseBasicParsing -TimeoutSec 5 | Select-Object StatusCode)",
+      "PowerShell(Start-Sleep -Seconds 3; Invoke-WebRequest -Uri \"http://localhost:5173\" -UseBasicParsing -TimeoutSec 5 -ErrorAction SilentlyContinue | Select-Object StatusCode; Write-Host \"done\")",
+      "PowerShell(netstat *)",
+      "PowerShell(sqlcmd *)",
+      "PowerShell(& \"C:\\\\Program Files\\\\Microsoft SQL Server\\\\Client SDK\\\\ODBC\\\\170\\\\Tools\\\\Binn\\\\SQLCMD.EXE\" -S localhost -d PhoneZoneDB -Q \"DELETE FROM Staff;\" -E 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\Microsoft SQL Server\\\\Client SDK\\\\ODBC\\\\170\\\\Tools\\\\Binn\\\\SQLCMD.EXE\" -S localhost -d PhoneZoneDB -Q \"DELETE FROM Staff;\" -E)",
+      "PowerShell(Get-Process *)"
+    ]
+  }
+}
